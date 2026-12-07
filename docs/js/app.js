@@ -868,7 +868,7 @@ input.addEventListener('input', () => {
     try {
       options = await searchPlaces(q, searchCtrl.signal);
       results.innerHTML = options.length
-        ? options.map((o, i) => `<li class="search__option" role="option" id="opt-${i}" aria-selected="false" data-i="${i}">${ui('location')}<span><span class="search__option-main">${esc(o.name)}</span><br><span class="search__option-sub">${esc([o.admin1, o.country].filter(Boolean).join(', '))}${isNum(o.elevation) ? ` · ${fmt.num0(o.elevation)} m` : ''}</span></span></li>`).join('')
+        ? options.map((o, i) => `<li class="search__option" role="option" id="opt-${i}" aria-selected="false" data-i="${i}">${ui('location')}<span><span class="search__option-main">${esc(o.name)}</span><br><span class="search__option-sub">${esc([o.admin2, o.admin1, o.country].filter((v, k, a) => v && v !== o.name && a.indexOf(v) === k).join(', '))}${isNum(o.elevation) ? ` · ${fmt.num0(o.elevation)} m` : ''}</span></span></li>`).join('')
         : `<li class="search__note">“${esc(q)}” için sonuç yok. Yazımı kontrol edin veya daha büyük bir yer adı deneyin.</li>`;
       results.hidden = false;
       input.setAttribute('aria-expanded', 'true');

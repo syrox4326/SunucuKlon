@@ -115,7 +115,8 @@ svg { display: block; }
   position: absolute; top: calc(100% + .5rem); left: 0; right: 0;
   margin: 0; padding: .375rem; list-style: none;
   border-radius: 1rem;
-  background: var(--material-sheet);
+  /* near-opaque: large type behind a list must never read through it */
+  background: rgba(20, 30, 48, 0.97);
   -webkit-backdrop-filter: var(--material-blur);
   backdrop-filter: var(--material-blur);
   box-shadow: 0 1px 0 var(--edge-light) inset, 0 18px 50px -12px rgba(0,0,0,.6);

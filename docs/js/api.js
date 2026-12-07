@@ -63,8 +63,22 @@ async function getJSON(url, { timeout = 15000, signal } = {}) {
 
 const qs = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v !== undefined && v !== null)).toString();
 
-export async function searchPlaces(name, signal) {
-  const data = await getJSON(`${GEOCODE}?${qs({ name, count: 8, language: 'tr', format: 'json' })}`, { signal, timeout: 8000 });
+const PHOTON = 'https://photon.komoot.io/api/';
+
+const foldTr = (s) => s.replace(/ı/g, 'i').replace(/İ/g, 'I').replace(/ş/g, 's').replace(/Ş/g, 'S')
+  .replace(/ğ/g, 'g').replace(/Ğ/g, 'G').replace(/ü/g, 'u').replace(/Ü/g, 'U').replace(/ö/g, 'o').replace(/Ö/g, 'O')
+  .replace(/ç/g, 'c').replace(/Ç/g, 'C');
+const norm = (s) => foldTr((s || '').toLocaleLowerCase('tr-TR')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+
+function kmBetween(a, b) {
+  const R = 6371, r = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+async function searchOpenMeteo(name, signal) {
+  const data = await getJSON(`${GEOCODE}?${qs({ name, count: 10, language: 'tr', format: 'json' })}`, { signal, timeout: 8000 });
   return (data.results || []).map((r) => ({
     name: r.name,
     admin1: r.admin1 || '',
@@ -77,6 +91,53 @@ export async function searchPlaces(name, signal) {
     timezone: r.timezone,
     population: r.population,
   }));
+}
+
+/** Photon (OpenStreetMap): finds districts, neighbourhoods and towns the GeoNames index misses. */
+async function searchPhoton(name, signal) {
+  const url = `${PHOTON}?${qs({ q: name, limit: 10, lat: 39.0, lon: 35.0, location_bias_scale: 0.2 })}`
+    + ['city', 'district', 'locality', 'county'].map((l) => `&layer=${l}`).join('');
+  const data = await getJSON(url, { signal, timeout: 8000 });
+  return (data.features || []).map((f) => {
+    const p = f.properties || {};
+    const [lon, lat] = f.geometry?.coordinates || [];
+    const label = p.name || p.city || p.county;
+    // In Türkiye OSM stores the province as "state" and the district as "county" or the name itself.
+    return {
+      name: label,
+      admin1: p.state || p.city || '',
+      admin2: p.county && p.county !== label ? p.county : '',
+      country: p.country || '',
+      countryCode: (p.countrycode || '').toUpperCase(),
+      lat, lon,
+    };
+  }).filter((r) => r.name && Number.isFinite(r.lat) && Number.isFinite(r.lon));
+}
+
+/**
+ * Place search across two geocoders, also retrying Open-Meteo without Turkish letters
+ * ("Avcılar" → "Avcilar"). Results are merged, de-duplicated within 3 km, exact matches first.
+ */
+export async function searchPlaces(name, signal) {
+  const folded = foldTr(name);
+  const jobs = [searchOpenMeteo(name, signal), searchPhoton(name, signal)];
+  if (folded !== name) jobs.push(searchOpenMeteo(folded, signal));
+  const settled = await Promise.allSettled(jobs);
+  if (signal?.aborted) throw new DOMException('aborted', 'AbortError');
+  if (settled.every((r) => r.status === 'rejected')) throw settled[0].reason;
+
+  const merged = [];
+  for (const r of settled) {
+    if (r.status !== 'fulfilled') continue;
+    for (const p of r.value) {
+      const dup = merged.find((m) => kmBetween(m, p) < 3 && (norm(m.name) === norm(p.name) || kmBetween(m, p) < 0.8));
+      if (dup) { if (!dup.admin1 && p.admin1) dup.admin1 = p.admin1; if (!Number.isFinite(dup.elevation) && Number.isFinite(p.elevation)) dup.elevation = p.elevation; continue; }
+      merged.push({ ...p });
+    }
+  }
+  const q = norm(name);
+  const rank = (p) => (norm(p.name) === q ? 0 : norm(p.name).startsWith(q) ? 1 : 2) + (p.countryCode === 'TR' ? 0 : 0.5);
+  return merged.map((p, i) => ({ p, i })).sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i).slice(0, 10).map((x) => x.p);
 }
 
 /** Best-effort place name for GPS coordinates. Falls back to coordinates if unavailable. */
