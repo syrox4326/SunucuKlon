@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Kar & Hava · Components
+   HavaTahmin · Components
    Reads only semantic tokens from tokens.css.
    ========================================================================== */
 
@@ -90,7 +90,8 @@ svg { display: block; }
   color: var(--text-primary); text-decoration: none;
   font-weight: 600; letter-spacing: -0.02em; white-space: nowrap;
 }
-.brand__mark { width: 1.375rem; height: 1.375rem; color: var(--text-accent); }
+.brand__mark { width: 1.75rem; height: 1.75rem; flex: none; filter: drop-shadow(0 2px 4px rgba(0,0,0,.3)); }
+.brand__name-light { font-weight: 400; color: var(--text-secondary); }
 .brand__name { font-size: var(--type-headline-size); }
 
 .search { position: relative; flex: 1; max-width: 28rem; margin-left: auto; }
@@ -188,7 +189,6 @@ svg { display: block; }
   width: 100%; text-align: left; border: 0; cursor: pointer;
   padding: .75rem .875rem; border-radius: var(--radius-inner);
   background: var(--material-card);
-  -webkit-backdrop-filter: var(--material-blur); backdrop-filter: var(--material-blur);
   box-shadow: 0 1px 0 var(--edge-light) inset;
   display: grid; grid-template-columns: 1fr auto; gap: .1rem .75rem; align-items: center;
   transition: background var(--dur-state) var(--ease-out), transform var(--dur-press) ease-out;
@@ -253,9 +253,11 @@ svg { display: block; }
 .card {
   position: relative;
   border-radius: var(--radius-card);
+  /* No backdrop-filter here: the sky under a card is a smooth gradient, so a blur would be
+     invisible yet re-rasterised on every scroll frame. Blur stays on layers content scrolls
+     under (bar, sheet, menus), where it does real work. */
   background: var(--material-card);
-  -webkit-backdrop-filter: var(--material-blur);
-  backdrop-filter: var(--material-blur);
+  contain: layout paint style;
   box-shadow: 0 1px 0 var(--edge-light) inset, 0 12px 32px -20px rgba(0, 0, 0, .55);
   padding: var(--space-m) var(--space-m) var(--space-l);
   min-width: 0;
@@ -313,6 +315,8 @@ svg { display: block; }
   background: rgba(255,255,255,.26);
   box-shadow: 0 3px 8px rgba(0,0,0,.18), 0 1px 0 rgba(255,255,255,.18) inset;
   will-change: transform;
+  backface-visibility: hidden;
+  contain: strict;
 }
 
 /* ---------- Skeletons ---------- */
@@ -388,8 +392,7 @@ svg { display: block; }
   gap: .25rem; overflow-x: auto; overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
   margin: 0 -.5rem; padding: .25rem .5rem .5rem;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 .75rem, #000 calc(100% - 1.5rem), transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0, #000 .75rem, #000 calc(100% - 1.5rem), transparent 100%);
+  -webkit-overflow-scrolling: touch;
 }
 .hourly:focus-visible { outline-offset: -2px; }
 .hour {
@@ -520,7 +523,7 @@ svg { display: block; }
 
 /* ---------- Bottom sheet ---------- */
 .sheet-layer { position: fixed; inset: 0; z-index: 60; }
-.sheet-scrim { position: absolute; inset: 0; background: var(--scrim); opacity: 0; }
+.sheet-scrim { position: absolute; inset: 0; background: var(--scrim); opacity: 0; will-change: opacity; }
 .sheet {
   position: absolute; left: 50%; bottom: 0;
   width: min(42rem, 100%);
@@ -530,7 +533,8 @@ svg { display: block; }
   background: var(--material-sheet);
   -webkit-backdrop-filter: var(--material-blur); backdrop-filter: var(--material-blur);
   box-shadow: 0 1px 0 var(--edge-light) inset, 0 -20px 60px -20px rgba(0,0,0,.6);
-  transform: translate(-50%, 100%);
+  transform: translate3d(-50%, 100%, 0);
+  will-change: transform;
   outline: none;
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -603,3 +607,8 @@ svg { display: block; }
   .text-btn { padding: .75rem .5rem; margin: -.75rem -.5rem; }
   .city-item { min-height: 2.75rem; }
 }
+
+/* ---------- Rendering budget ---------- */
+#models-card, #sources-card { content-visibility: auto; contain-intrinsic-size: auto 32rem; }
+#tiles { content-visibility: auto; contain-intrinsic-size: auto 24rem; }
+.sky { transform: translateZ(0); }

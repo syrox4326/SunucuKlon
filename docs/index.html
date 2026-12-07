@@ -3,18 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Kar & Hava · Çok modelli kar ve hava tahmini</title>
+  <title>HavaTahmin · Çok modelli kar ve hava tahmini</title>
   <meta name="description" content="ECMWF, GFS, ICON, UKMO, GEM ve MGM verilerini birleştiren; kar ihtimalini, yağış miktarını, yerde tutma olasılığını ve kar kalınlığını 15 dakikada bir yenileyen hava tahmini.">
   <meta name="theme-color" content="#0f1a2c">
   <meta name="color-scheme" content="dark">
-  <meta property="og:title" content="Kar & Hava">
+  <meta property="og:title" content="HavaTahmin">
   <meta property="og:description" content="Altı tahmin kaynağı, 160'tan fazla ensemble üyesi: kar ihtimali, birikim ve kalınlık tahmini.">
   <meta property="og:type" content="website">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Kar & Hava">
+  <meta name="apple-mobile-web-app-title" content="HavaTahmin">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta property="og:image" content="icons/icon-512.png">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
   <link rel="preconnect" href="https://ensemble-api.open-meteo.com" crossorigin>
@@ -117,9 +120,9 @@
 
   <header class="bar" id="bar">
     <div class="bar__inner">
-      <a class="brand" href="./" aria-label="Kar & Hava, ana sayfa">
-        <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-snowflake"/></svg>
-        <span class="brand__name">Kar &amp; Hava</span>
+      <a class="brand" href="./" aria-label="HavaTahmin, ana sayfa">
+        <img class="brand__mark" src="icon.svg" width="28" height="28" alt="">
+        <span class="brand__name">Hava<span class="brand__name-light">Tahmin</span></span>
       </a>
 
       <div class="search" id="search">

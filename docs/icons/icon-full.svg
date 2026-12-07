@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    
+    <linearGradient id="sky" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#0B2E63"/>
+      <stop offset="0.55" stop-color="#1F5FB0"/>
+      <stop offset="1" stop-color="#5AA2EA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.38" r="0.5">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ice" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#DDEEFF"/>
+    </linearGradient>
+    <linearGradient id="snow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#CFE4F8"/>
+    </linearGradient>
+    <linearGradient id="drift" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#BFD9F3"/>
+      <stop offset="1" stop-color="#9CC3EA"/>
+    </linearGradient>
+    <filter id="lift" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#06214A" flood-opacity="0.35"/>
+    </filter>
+    <filter id="hillShade" x="-5%" y="-20%" width="110%" height="140%">
+      <feDropShadow dx="0" dy="-6" stdDeviation="10" flood-color="#06214A" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+  <g>
+    <rect width="1024" height="1024" fill="url(#sky)"/>
+    <rect width="1024" height="1024" fill="url(#glow)"/>
+    <path d="M-20,770 C200,700 420,690 600,712 C780,734 900,690 1044,660 L1044,1044 L-20,1044 Z" fill="url(#drift)" opacity="0.9"/>
+    <path d="M-20,812 C180,742 360,728 540,752 C720,776 860,742 1044,700 L1044,1044 L-20,1044 Z" fill="url(#snow)" filter="url(#hillShade)"/>
+    <g filter="url(#lift)" fill="none" stroke="url(#ice)" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M512.0,408.0L512.0,158.0M512.0,408.0L728.5,283.0M512.0,408.0L728.5,533.0M512.0,408.0L512.0,658.0M512.0,408.0L295.5,533.0M512.0,408.0L295.5,283.0" stroke-width="52"/>
+      <path d="M512.0,268.0L445.1,207.8M512.0,268.0L578.9,207.8M633.2,338.0L652.0,250.0M633.2,338.0L718.8,365.8M633.2,478.0L718.8,450.2M633.2,478.0L652.0,566.0M512.0,548.0L578.9,608.2M512.0,548.0L445.1,608.2M390.8,478.0L372.0,566.0M390.8,478.0L305.2,450.2M390.8,338.0L305.2,365.8M390.8,338.0L372.0,250.0" stroke-width="40"/>
+      <circle cx="512" cy="408" r="38" fill="url(#ice)" stroke="none"/>
+    </g>
+  </g>
+</svg>

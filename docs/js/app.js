@@ -149,10 +149,16 @@ async function loadAll(loc, { silent = false } = {}) {
 }
 
 let renderQueued = false;
+const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 60));
+function warmSnowCache() {
+  const d = state.d;
+  if (!d) return;
+  for (const h of [24, 72, 168]) idle(() => { if (state.d === d) { d.snowCache ||= {}; d.snowCache[h] ||= computeSnowWindow(h); } });
+}
 function requestRender() {
   if (renderQueued) return;
   renderQueued = true;
-  requestAnimationFrame(() => { renderQueued = false; derive(); renderAll(); });
+  requestAnimationFrame(() => { renderQueued = false; derive(); renderAll(); warmSnowCache(); });
 }
 
 /* ======================================================================
@@ -282,7 +288,7 @@ function placeLabel(loc) {
 function renderPlaceHeader() {
   const loc = state.loc;
   $('hero-place').textContent = loc.name;
-  document.title = `${loc.name} · Kar & Hava`;
+  document.title = `${loc.name} · HavaTahmin`;
   const fav = $('btn-fav');
   fav.hidden = false;
   const saved = isSaved(loc);
@@ -332,8 +338,14 @@ function likelihoodWord(p) {
 }
 
 function snowWindow() {
+  const d = state.d;
+  d.snowCache ||= {};
+  return (d.snowCache[state.windowHours] ||= computeSnowWindow(state.windowHours));
+}
+
+function computeSnowWindow(hours) {
   const d = state.d, s = state.nowIdx;
-  const e = Math.min(state.axis.length, s + state.windowHours);
+  const e = Math.min(state.axis.length, s + hours);
   const ensW = summariseEnsembleWindow(d.ens, s, e, d.initialDepth);
   const votes = d.perModel.map((m) => {
     const total = sum(m.run.newSnow, s, e);
@@ -367,7 +379,7 @@ function snowWindow() {
   // confidence: agreement between systems + width of the 80 % range
   const agree = votes.length ? Math.abs(votes.filter((v) => v.yes).length / votes.length - 0.5) * 2 : 0; // 1 = unanimous
   const width = amount.p90 !== null && amount.p50 !== null ? (amount.p90 - (amount.p10 ?? 0)) / (amount.p50 + 2) : 1;
-  const score = (ensW ? 0.45 : 0.25) * agree + 0.35 * clamp(1 - width / 3, 0, 1) + (state.windowHours <= 72 ? 0.2 : 0.05);
+  const score = (ensW ? 0.45 : 0.25) * agree + 0.35 * clamp(1 - width / 3, 0, 1) + (hours <= 72 ? 0.2 : 0.05);
   const confidence = score >= 0.62 ? 3 : score >= 0.4 ? 2 : 1;
 
   return { s, e, ensW, votes, mgmSnow, pSnow, pStick, amount, peak, peakAt: pk.at, first, last, snowLine, tmin, confidence };
@@ -954,8 +966,11 @@ segmented($('snow-window'), ({ hours }) => { state.windowHours = Number(hours); 
 segmented($('chart-kind'), ({ kind }) => { state.chartKind = kind; if (state.d) renderChartCard(); });
 segmented($('models-kind'), ({ kind }) => { state.modelsKind = kind; if (state.d) renderModels(); });
 
-let resizeTimer = 0;
-new ResizeObserver(() => {
+let resizeTimer = 0, lastChartW = 0;
+new ResizeObserver(([entry]) => {
+  const w = Math.round(entry.contentRect.width);
+  if (w === lastChartW) return;   // height changes (text, address bar) never trigger a redraw
+  lastChartW = w;
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => { if (state.d) { renderChartCard(); renderSnow(); } }, 120);
 }).observe($('chart-card'));

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Kar & Hava · Design tokens
+   HavaTahmin · Design tokens
    Two layers, as in a Figma variable library:
    1. Primitives  — raw values, never used directly by components.
    2. Semantic    — role-named aliases ("text/primary", "material/card").

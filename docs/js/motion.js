@@ -5,43 +5,79 @@
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * Critically damped by default (damping 1.0). Use damping ~0.8 only after a momentum gesture.
- * Returns a handle whose value/velocity are always the live state, so a new spring can take over.
+ * Solve a spring once (damping ratio + response, Apple's parameters) and return it as
+ * keyframes. Played through the Web Animations API, a transform keyframe animation runs on
+ * the compositor thread: it holds the display's full refresh rate (120 Hz on ProMotion)
+ * even while JavaScript is busy rendering the next view.
  */
-export function spring({ from, to, velocity = 0, damping = 1, response = 0.35, precision = 0.25, onUpdate, onComplete }) {
+export function solveSpring({ from, to, velocity = 0, damping = 1, response = 0.35 }) {
   const k = (2 * Math.PI / response) ** 2;          // stiffness (mass = 1)
   const c = (4 * Math.PI * damping) / response;      // damping coefficient
-  const state = { value: from, velocity, target: to, running: true };
-  if (reducedMotion()) {
-    state.value = to; state.velocity = 0; state.running = false;
-    onUpdate?.(to); onComplete?.();
-    return { state, stop() {}, retarget() {} };
+  const dist = Math.abs(to - from) || 1;
+  const eps = Math.max(0.05, dist * 0.0015);
+  const h = 1 / 480;
+  let x = from, v = velocity, t = 0;
+  const samples = [[0, x, v]];
+  while (t < 3) {
+    const a = -k * (x - to) - c * v;
+    v += a * h; x += v * h; t += h;
+    samples.push([t, x, v]);
+    if (Math.abs(x - to) < eps && Math.abs(v) < eps * 8) break;
   }
-  let last = performance.now();
-  let raf = requestAnimationFrame(function tick(now) {
-    let dt = Math.min(0.064, (now - last) / 1000);
-    last = now;
-    // fixed sub-steps keep stiff springs stable on slow frames
-    const steps = Math.ceil(dt / 0.004);
-    const h = dt / steps;
-    for (let i = 0; i < steps; i++) {
-      const a = -k * (state.value - state.target) - c * state.velocity;
-      state.velocity += a * h;
-      state.value += state.velocity * h;
-    }
-    onUpdate?.(state.value);
-    if (Math.abs(state.velocity) < precision * 2 && Math.abs(state.value - state.target) < precision) {
-      state.value = state.target; state.running = false;
-      onUpdate?.(state.value); onComplete?.();
-      return;
-    }
-    raf = requestAnimationFrame(tick);
-  });
-  return {
-    state,
-    stop() { cancelAnimationFrame(raf); state.running = false; },
-    retarget(t) { state.target = t; },
-  };
+  samples[samples.length - 1][1] = to;
+  // ~1 keyframe per 120 Hz frame keeps the curve exact without bloating the animation
+  const step = Math.max(1, Math.round(samples.length / Math.min(180, Math.ceil(t * 120))));
+  const frames = samples.filter((_, i) => i % step === 0 || i === samples.length - 1);
+  return { duration: t * 1000, frames };
+}
+
+/**
+ * Animate one transform channel with a spring. Interruptible: a later call on the same
+ * element starts from the live on-screen value and inherits the live velocity.
+ * template(v) builds the transform string, e.g. v => `translateX(${v}px)`.
+ */
+const live = new WeakMap();
+export function springTo(el, to, { template, read, damping = 1, response = 0.35, velocity, onFinish } = {}) {
+  const prev = live.get(el);
+  let from = read ? read(el) : to, v0 = velocity ?? 0;
+  if (prev && prev.anim.playState === 'running') {
+    const tNow = (prev.anim.currentTime || 0) / 1000;
+    const f = prev.spring.frames;
+    let i = f.findIndex((s) => s[0] >= tNow);
+    if (i < 0) i = f.length - 1;
+    from = f[i][1];
+    if (velocity === undefined) v0 = f[i][2];
+    prev.anim.cancel();
+  }
+  if (reducedMotion() || Math.abs(to - from) < 0.01) {
+    el.style.transform = template(to);
+    live.delete(el);
+    onFinish?.();
+    return null;
+  }
+  const spring = solveSpring({ from, to, velocity: v0, damping, response });
+  const anim = el.animate(
+    spring.frames.map(([t, x]) => ({ offset: t / (spring.duration / 1000), transform: template(x) })),
+    { duration: spring.duration, easing: 'linear', fill: 'forwards' },
+  );
+  el.style.transform = template(to);       // the model value; the animation shows the presentation value
+  live.set(el, { anim, spring });
+  anim.onfinish = () => { if (live.get(el)?.anim === anim) { anim.cancel(); live.delete(el); } onFinish?.(); };
+  return anim;
+}
+
+/** Stop a running spring and leave the element exactly where it is on screen. */
+export function freeze(el, template) {
+  const prev = live.get(el);
+  if (!prev) return null;
+  const tNow = (prev.anim.currentTime || 0) / 1000;
+  const f = prev.spring.frames;
+  let i = f.findIndex((s) => s[0] >= tNow);
+  if (i < 0) i = f.length - 1;
+  prev.anim.cancel();
+  live.delete(el);
+  el.style.transform = template(f[i][1]);
+  return f[i][1];
 }
 
 /** Apple's momentum projection (exponential deceleration), velocity in px/s. */
@@ -56,31 +92,19 @@ export const rubberband = (over, dim, c = 0.55) => (over * dim * c) / (dim + c *
 export function segmented(root, onChange) {
   const buttons = [...root.querySelectorAll('button[role="radio"]')];
   const thumb = root.querySelector('.segmented__thumb');
-  let anim = null;
-  let pos = { x: 0, w: 0 };
+  const tx = (x) => `translate3d(${x}px,0,0)`;
+  let placed = false;
   const place = (btn, animate) => {
-    const x = btn.offsetLeft, w = btn.offsetWidth;
-    if (!animate || !pos.w) {
-      pos = { x, w };
-      thumb.style.width = `${w}px`;
-      thumb.style.transform = `translateX(${x}px)`;
-      return;
-    }
-    anim?.stop();
-    const fromX = pos.x, fromW = pos.w;
-    anim = spring({
-      from: 0, to: 1, damping: 1, response: 0.32, precision: 0.001,
-      onUpdate: (p) => {
-        pos = { x: fromX + (x - fromX) * p, w: fromW + (w - fromW) * p };
-        thumb.style.width = `${pos.w}px`;
-        thumb.style.transform = `translateX(${pos.x}px)`;
-      },
-    });
+    thumb.style.width = `${btn.offsetWidth}px`;   // segments are equal width: set once, never animated
+    if (!animate || !placed) { thumb.style.transform = tx(btn.offsetLeft); placed = true; return; }
+    springTo(thumb, btn.offsetLeft, { template: tx, read: (el) => new DOMMatrix(getComputedStyle(el).transform).m41, damping: 1, response: 0.32 });
   };
   const select = (btn, emit = true, animate = true) => {
+    if (btn.getAttribute('aria-checked') === 'true' && placed && emit) return;
     buttons.forEach((b) => { b.setAttribute('aria-checked', String(b === btn)); b.tabIndex = b === btn ? 0 : -1; });
     place(btn, animate);
-    if (emit) onChange(btn.dataset);
+    // Heavy re-rendering waits until the spring is already running on the compositor.
+    if (emit) requestAnimationFrame(() => setTimeout(() => onChange(btn.dataset), 0));
   };
   buttons.forEach((b, i) => {
     // respond on press, not on release
@@ -96,7 +120,7 @@ export function segmented(root, onChange) {
   });
   const initial = buttons.find((b) => b.getAttribute('aria-checked') === 'true') || buttons[0];
   requestAnimationFrame(() => select(initial, false, false));
-  new ResizeObserver(() => place(buttons.find((b) => b.getAttribute('aria-checked') === 'true'), false)).observe(root);
+  new ResizeObserver(() => { const cur = buttons.find((b) => b.getAttribute('aria-checked') === 'true'); freeze(thumb, tx); place(cur, false); }).observe(root);
   return { value: () => buttons.find((b) => b.getAttribute('aria-checked') === 'true')?.dataset };
 }
 
@@ -111,15 +135,42 @@ export function createSheet() {
   const titleEl = document.getElementById('sheet-title');
   const body = document.getElementById('sheet-body');
   const handles = [document.getElementById('sheet-grabber'), sheet.querySelector('.sheet__head')];
-  let y = 0, h = 0, anim = null, opener = null, open = false;
+  let y = 0, h = 0, opener = null, open = false;
+  let run = null; // { sAnim, cAnim, spring, done }
+  const tf = (v) => `translate3d(-50%, ${v}px, 0)`;
+  const op = (v) => String(Math.max(0, Math.min(1, 1 - v / Math.max(1, h))));
 
-  const render = () => {
-    sheet.style.transform = `translate(-50%, ${y}px)`;
-    scrim.style.opacity = String(Math.max(0, Math.min(1, 1 - y / Math.max(1, h))));
+  const render = () => { sheet.style.transform = tf(y); scrim.style.opacity = op(y); };
+  // Live position and velocity of a running spring (presentation value), for interruption.
+  const sample = () => {
+    if (!run) return { x: y, v: 0 };
+    const t = (run.sAnim.currentTime || 0) / 1000;
+    const f = run.spring.frames;
+    let i = f.findIndex((q) => q[0] >= t);
+    if (i < 0) i = f.length - 1;
+    return { x: f[i][1], v: f[i][2] };
   };
-  const animateTo = (target, velocity = 0, damping = 1, done) => {
-    anim?.stop();
-    anim = spring({ from: y, to: target, velocity, damping, response: 0.34, onUpdate: (v) => { y = v; render(); }, onComplete: done });
+  const stop = () => {
+    if (!run) return;
+    const { x } = sample();
+    run.sAnim.cancel(); run.cAnim.cancel(); run = null;
+    y = x; render();
+  };
+  const animateTo = (target, velocity, damping = 1, done) => {
+    const live = sample();
+    const v0 = velocity ?? live.v;
+    if (run) { run.sAnim.cancel(); run.cAnim.cancel(); run = null; }
+    y = live.x;
+    if (reducedMotion()) { y = target; render(); done?.(); return; }
+    const spring = solveSpring({ from: y, to: target, velocity: v0, damping, response: 0.34 });
+    const T = spring.duration / 1000;
+    const opts = { duration: spring.duration, easing: 'linear', fill: 'forwards' };
+    const sAnim = sheet.animate(spring.frames.map(([t, x]) => ({ offset: t / T, transform: tf(x) })), opts);
+    const cAnim = scrim.animate(spring.frames.map(([t, x]) => ({ offset: t / T, opacity: op(x) })), opts);
+    const mine = { sAnim, cAnim, spring };
+    run = mine;
+    y = target; render();
+    sAnim.onfinish = () => { if (run === mine) { sAnim.cancel(); cAnim.cancel(); run = null; } done?.(); };
   };
 
   function show(title, html, from) {
@@ -150,7 +201,7 @@ export function createSheet() {
   let dragging = false, startY = 0, startSheetY = 0, history = [];
   const onDown = (e) => {
     if (e.button !== 0 || e.target.closest('button')) return;
-    anim?.stop();                               // grab it mid-flight: no waiting
+    stop();                                     // grab it mid-flight: no waiting
     dragging = true;
     startY = e.clientY; startSheetY = y;        // respect where it was grabbed
     history = [{ t: e.timeStamp, y: e.clientY }];
@@ -204,7 +255,7 @@ export function createSheet() {
 export function createFlakes(canvas, heroEl) {
   const ctx = canvas.getContext('2d');
   let flakes = [], raf = 0, on = false, visible = true, intensity = 0;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = Math.min(1.5, window.devicePixelRatio || 1);
   const resize = () => {
     canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
   };

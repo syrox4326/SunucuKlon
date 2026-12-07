@@ -235,7 +235,7 @@ utils/                Yardımcı kodlar (yapı okuma, klonlama motoru, kontrolle
 
 ---
 
-## Kar & Hava (web uygulaması, `docs/` klasörü)
+## HavaTahmin (web uygulaması, `docs/` klasörü)
 
 Discord botundan bağımsız, çok modelli kar ve hava tahmini uygulaması. Derleme gerektirmez; düz HTML/CSS/JS.
 

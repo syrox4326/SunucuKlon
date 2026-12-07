@@ -1,4 +1,4 @@
-# Kar & Hava — Design system
+# HavaTahmin — Design system
 
 **Mode:** Operate (a tool someone checks before deciding to drive, ski or stay home).
 **Direction:** iOS weather vocabulary — the sky *is* the canvas and reflects the location's real
@@ -33,3 +33,10 @@ toast with retry · skeletons for every async region.
 ## Copy
 Turkish, lead with the outcome ("Kar … başlayıp … sürebilir"), then the why. No filler words,
 probabilities rounded to 10 % in glance views, exact in the analysis card.
+
+## Logo
+Six-arm snowflake with round caps above a snow-cover drift, on a deep-to-azure sky. It states the
+app's two questions: will it snow, and will it stay on the ground. Squircle is a true superellipse
+(n = 5, continuous curvature). Generated from code so every arm is exact: `icon.svg` (squircle,
+favicon/header), `icons/icon-full.svg` (full-bleed source for iOS/Android, which apply their own
+mask), PNG exports 32/180/192/512.
