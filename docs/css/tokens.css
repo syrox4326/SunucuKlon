@@ -1,0 +1,174 @@
+/* ==========================================================================
+   Kar & Hava · Design tokens
+   Two layers, as in a Figma variable library:
+   1. Primitives  — raw values, never used directly by components.
+   2. Semantic    — role-named aliases ("text/primary", "material/card").
+   Components only read the semantic layer, so a restyle happens here.
+   ========================================================================== */
+
+:root {
+  /* ---------- Primitives: colour ---------- */
+  --p-white: #ffffff;
+  --p-ink-950: #0a1220;
+  --p-ink-900: #0f1a2c;
+  --p-ink-800: #18263d;
+  --p-blue-700: #1a56a3;
+  --p-blue-600: #2668b8;
+  --p-blue-400: #5a9be0;
+  --p-cyan-300: #64d2ff;
+  --p-ice-200: #c9e7ff;
+  --p-sun-400: #ffd60a;
+  --p-amber-400: #ff9f0a;
+  --p-red-400: #ff6961;
+  --p-green-400: #4cd964;
+  --p-slate-600: #3f4d60;
+  --p-slate-500: #5d6b7e;
+
+  /* ---------- Primitives: type ---------- */
+  --p-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Helvetica Neue", "Segoe UI Variable Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  --p-font-rounded: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont,
+    "Segoe UI Variable Display", "Segoe UI", Roboto, system-ui, sans-serif;
+  --p-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* ---------- Primitives: spacing (4pt grid, rem so it scales with text) ---------- */
+  --p-space-1: 0.25rem;  /* 4  */
+  --p-space-2: 0.5rem;   /* 8  */
+  --p-space-3: 0.75rem;  /* 12 */
+  --p-space-4: 1rem;     /* 16 */
+  --p-space-5: 1.25rem;  /* 20 */
+  --p-space-6: 1.5rem;   /* 24 */
+  --p-space-8: 2rem;     /* 32 */
+  --p-space-10: 2.5rem;  /* 40 */
+  --p-space-12: 3rem;    /* 48 */
+  --p-space-16: 4rem;    /* 64 */
+
+  /* ---------- Semantic: spacing ---------- */
+  --space-xxs: var(--p-space-1);
+  --space-xs: var(--p-space-2);
+  --space-s: var(--p-space-3);
+  --space-m: var(--p-space-4);
+  --space-l: var(--p-space-6);
+  --space-xl: var(--p-space-8);
+  --space-xxl: var(--p-space-12);
+  --space-section: var(--p-space-16);
+  --gutter: clamp(1rem, 3.2vw, 1.75rem);
+
+  /* ---------- Semantic: radius (concentric: inner = outer − padding) ---------- */
+  --radius-card: 1.375rem;              /* 22 */
+  --radius-inner: 0.875rem;             /* 22 − 8 */
+  --radius-control: 0.75rem;
+  --radius-pill: 999px;
+
+  /* ---------- Semantic: text ---------- */
+  --text-primary: var(--p-white);
+  --text-secondary: rgba(255, 255, 255, 0.8);
+  --text-tertiary: rgba(255, 255, 255, 0.62);
+  --text-accent: var(--p-ice-200);
+  --text-warning: #ffd479;
+  --text-critical: #ffb3ad;
+
+  /* ---------- Semantic: materials ---------- */
+  /* Dark-tinted glass: separates content from a bright sky and keeps contrast. */
+  --material-card: rgba(8, 20, 40, 0.28);
+  --material-card-strong: rgba(8, 18, 34, 0.46);
+  --material-bar: rgba(10, 22, 42, 0.42);
+  --material-chip: rgba(255, 255, 255, 0.14);
+  --material-chip-hover: rgba(255, 255, 255, 0.22);
+  --material-sheet: rgba(18, 28, 46, 0.86);
+  --material-blur: blur(28px) saturate(170%);
+  --material-blur-bar: blur(22px) saturate(180%);
+  --edge-light: rgba(255, 255, 255, 0.14);   /* light catching the top edge */
+  --separator: rgba(255, 255, 255, 0.14);
+  --scrim: rgba(3, 8, 16, 0.42);
+
+  /* ---------- Semantic: weather glyphs & data ---------- */
+  --glyph-sun: var(--p-sun-400);
+  --glyph-cloud: #f4f7fb;
+  --glyph-cloud-shade: #c8d2df;
+  --glyph-rain: var(--p-cyan-300);
+  --glyph-snow: var(--p-white);
+  --glyph-moon: #eef1f6;
+  --glyph-bolt: var(--p-sun-400);
+  --data-temp-cold: #6ac4ff;
+  --data-temp-mild: #9ee493;
+  --data-temp-warm: #ffd60a;
+  --data-temp-hot: #ff9f0a;
+  --data-precip: var(--p-cyan-300);
+  --data-snow: #e8f4ff;
+  --data-band: rgba(201, 231, 255, 0.2);
+  --data-grid: rgba(255, 255, 255, 0.12);
+  --state-good: var(--p-green-400);
+  --state-warn: var(--p-amber-400);
+  --state-bad: var(--p-red-400);
+  --focus-ring: #9fd3ff;
+
+  /* ---------- Semantic: type styles (size / leading / tracking travel together) ---------- */
+  --type-display-size: clamp(5.25rem, 15vw, 7.25rem);
+  --type-display-track: -0.04em;
+  --type-title1-size: 2rem;
+  --type-title1-track: -0.022em;
+  --type-title2-size: 1.375rem;
+  --type-title2-track: -0.018em;
+  --type-title3-size: 1.25rem;
+  --type-headline-size: 1.0625rem;      /* 17 */
+  --type-body-size: 1.0625rem;          /* 17 */
+  --type-callout-size: 1rem;            /* 16 */
+  --type-subhead-size: 0.9375rem;       /* 15 */
+  --type-footnote-size: 0.8125rem;      /* 13 */
+  --type-caption-size: 0.75rem;         /* 12 */
+  --type-small-track: 0.01em;
+
+  /* ---------- Semantic: motion ---------- */
+  /* Springs are solved in JS (damping ratio + response, as Apple specifies).
+     CSS only carries short, state-only transitions. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --dur-press: 100ms;
+  --dur-state: 180ms;
+  --dur-sky: 900ms;
+
+  /* ---------- Layout ---------- */
+  --content-max: 70rem;
+  --bar-h: 3.5rem;
+
+  color-scheme: dark;
+}
+
+/* Sky palettes: chosen per real condition and day/night at the location.
+   All keep white body text ≥ 4.5:1 once the dark card material sits on top. */
+[data-sky="clear-day"]    { --sky-top: #1b57a6; --sky-bottom: #4a8fd9; }
+[data-sky="partly-day"]   { --sky-top: #2a5b93; --sky-bottom: #5e8fc0; }
+[data-sky="cloudy-day"]   { --sky-top: #3a4a5e; --sky-bottom: #66778d; }
+[data-sky="rain-day"]     { --sky-top: #2b3949; --sky-bottom: #4e5e72; }
+[data-sky="snow-day"]     { --sky-top: #4a5b70; --sky-bottom: #7a8ba0; }
+[data-sky="storm-day"]    { --sky-top: #1e2430; --sky-bottom: #3a414e; }
+[data-sky="fog-day"]      { --sky-top: #4c5763; --sky-bottom: #76808b; }
+[data-sky="clear-night"]  { --sky-top: #070e1c; --sky-bottom: #182a48; }
+[data-sky="partly-night"] { --sky-top: #0b1322; --sky-bottom: #20304a; }
+[data-sky="cloudy-night"] { --sky-top: #12171f; --sky-bottom: #29313d; }
+[data-sky="rain-night"]   { --sky-top: #0e141c; --sky-bottom: #232c38; }
+[data-sky="snow-night"]   { --sky-top: #1a2230; --sky-bottom: #3a4658; }
+[data-sky="storm-night"]  { --sky-top: #0b0e14; --sky-bottom: #222833; }
+[data-sky="fog-night"]    { --sky-top: #1a1f26; --sky-bottom: #343b45; }
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --material-card: rgba(12, 22, 38, 0.86);
+    --material-card-strong: rgba(10, 18, 32, 0.94);
+    --material-bar: rgba(10, 20, 36, 0.96);
+    --material-sheet: rgb(18, 28, 46);
+    --material-blur: none;
+    --material-blur-bar: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --text-secondary: rgba(255, 255, 255, 0.94);
+    --text-tertiary: rgba(255, 255, 255, 0.84);
+    --material-card: rgba(6, 12, 22, 0.88);
+    --edge-light: rgba(255, 255, 255, 0.55);
+    --separator: rgba(255, 255, 255, 0.4);
+  }
+}

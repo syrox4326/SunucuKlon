@@ -1,0 +1,12 @@
+{
+  "name": "Kar & Hava",
+  "short_name": "Kar & Hava",
+  "description": "Çok modelli kar ve hava tahmini: kar ihtimali, birikim ve kalınlık.",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f1a2c",
+  "theme_color": "#0f1a2c",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

@@ -231,3 +231,22 @@ commands/             Komutlar (klonla, duzelt, islem, yedek, botlari-ekle)
 utils/                Yardımcı kodlar (yapı okuma, klonlama motoru, kontroller, rapor)
 .env.example          Ayar dosyası örneği (boş değerlerle)
 ```
+
+
+---
+
+## Kar & Hava (web uygulaması, `docs/` klasörü)
+
+Discord botundan bağımsız, çok modelli kar ve hava tahmini uygulaması. Derleme gerektirmez; düz HTML/CSS/JS.
+
+- **Kaynaklar:** ECMWF IFS, GFS, ICON, UKMO, GEM (+ ECMWF AIFS, Météo-France, JMA), 5 ensemble sistemi (~160 üye), MGM gözlem ve tahminleri
+- **Analiz:** kar ihtimali, beklenen yeni kar (%80 aralığı), yerde tutma ihtimali, ulaşabileceği kalınlık, başlangıç/bitiş, kar sınırı
+- **Yenileme:** 15 dakikada bir (sekme arka plandayken durur, öne gelince yeniler)
+
+### GitHub Pages ile yayınlama
+1. Bu dalı `main`e birleştirin (veya doğrudan bu dalı seçin).
+2. GitHub'da depo → **Settings → Pages**.
+3. **Source:** *Deploy from a branch* · **Branch:** `main` · **Folder:** `/docs` → **Save**.
+4. Birkaç dakika sonra site `https://<kullanıcı-adı>.github.io/<depo-adı>/` adresinde yayında olur.
+
+Yerelde denemek için: `cd docs && python3 -m http.server 8000` → `http://localhost:8000`
